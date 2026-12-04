@@ -53,75 +53,76 @@ fun RangeSlider(
     var size by remember { mutableStateOf(Offset.Zero) }
     var draggingStart by remember { mutableStateOf(false) }
 
-    val strokeWidth = 16.dp.value
-    val strokeThinWidth = 2.dp.value
-    val pointRadius = 32.dp.value
     val textPaint = rememberTextPaint(
-        textSizeSp = 16.sp, density = Density(LocalDensity.current.density)
+        textSizeSp = 16.sp,
+        density = Density(LocalDensity.current.density)
     )
 
-    Canvas(modifier = modifier
-        .fillMaxWidth()
-        .height(56.dp)
-        .pointerInput(Unit) {
-            detectDragGestures(onDragStart = { offset ->
-                val startDistance = abs(offset.x - start)
-                val endDistance = abs(offset.x - end)
-                draggingStart = startDistance < endDistance
-            }, onDrag = { change, dragAmount ->
-                change.consume()
-                if (draggingStart) {
-                    val newStart = (start + dragAmount.x).coerceIn(0f, size.x)
-                    start = if (newStart > end - minimumDistanceBetweenHandles) {
-                        end - minimumDistanceBetweenHandles
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .pointerInput(Unit) {
+                detectDragGestures(onDragStart = { offset ->
+                    val startDistance = abs(offset.x - start)
+                    val endDistance = abs(offset.x - end)
+                    draggingStart = startDistance < endDistance
+                }, onDrag = { change, dragAmount ->
+                    change.consume()
+                    if (draggingStart) {
+                        val newStart = (start + dragAmount.x).coerceIn(0f, size.x)
+                        start = newStart.coerceAtMost(end - minimumDistanceBetweenHandles)
                     } else {
-                        newStart
+                        val newEnd = (end + dragAmount.x).coerceIn(0f, size.x)
+                        end = newEnd.coerceAtLeast(start + minimumDistanceBetweenHandles)
                     }
-                } else {
-                    val newEnd = (end + dragAmount.x).coerceIn(0f, size.x)
-                    end = if (newEnd < start + minimumDistanceBetweenHandles) {
-                        start + minimumDistanceBetweenHandles
-                    } else {
-                        newEnd
-                    }
-                }
 
-                onRangeChange(min(start, end) / size.x, max(start, end) / size.x)
-            })
-        }
-        .onGloballyPositioned { coordinates ->
-            val newSize = Offset(
-                coordinates.size.width.toFloat(), coordinates.size.height.toFloat()
-            )
-            if (size != newSize) {
-                size = newSize
-                val (initialStart, initialEnd) = calculateInitialPositions(
-                    newSize, rangeStart, rangeEnd, minimumDistanceBetweenHandles
-                )
-                start = initialStart
-                end = initialEnd
+                    onRangeChange(min(start, end) / size.x, max(start, end) / size.x)
+                })
             }
-        }) {
+            .onGloballyPositioned { coordinates ->
+                val newSize = Offset(
+                    coordinates.size.width.toFloat(),
+                    coordinates.size.height.toFloat()
+                )
+                if (size != newSize) {
+                    size = newSize
+                    val (initialStart, initialEnd) = calculateInitialPositions(
+                        newSize,
+                        rangeStart,
+                        rangeEnd,
+                        minimumDistanceBetweenHandles
+                    )
+                    start = initialStart
+                    end = initialEnd
+                }
+            }
+    ) {
         drawSliderElements(
-            start, end, size, strokeWidth, strokeThinWidth, pointRadius, textPaint, rangeColor
+            start,
+            end,
+            size,
+            textPaint,
+            rangeColor
         )
     }
 }
 
 @Suppress("MagicNumber")
 @Composable
-private fun rememberTextPaint(textSizeSp: TextUnit, density: Density): Paint {
-    return remember {
-        Paint().apply {
-            isAntiAlias = true
-            color = Color(ORANGE).toArgb()
-            textSize = with(density) { textSizeSp.toPx() }
-        }
+private fun rememberTextPaint(textSizeSp: TextUnit, density: Density): Paint = remember {
+    Paint().apply {
+        isAntiAlias = true
+        color = Color(ORANGE).toArgb()
+        textSize = with(density) { textSizeSp.toPx() }
     }
 }
 
 private fun calculateInitialPositions(
-    size: Offset, rangeStart: Float, rangeEnd: Float, minDistance: Float
+    size: Offset,
+    rangeStart: Float,
+    rangeEnd: Float,
+    minDistance: Float
 ): Pair<Float, Float> {
     val initialStart = rangeStart * size.x
     var initialEnd = rangeEnd * size.x
@@ -140,16 +141,10 @@ private fun calculateInitialPositions(
 }
 
 @Suppress("MagicNumber", "LongParameterList")
-private fun DrawScope.drawSliderElements(
-    start: Float,
-    end: Float,
-    size: Offset,
-    strokeWidth: Float,
-    strokeThinWidth: Float,
-    pointRadius: Float,
-    textPaint: Paint,
-    rangeColor: Color
-) {
+private fun DrawScope.drawSliderElements(start: Float, end: Float, size: Offset, textPaint: Paint, rangeColor: Color) {
+    val strokeWidth = 16.dp.value
+    val strokeThinWidth = 2.dp.value
+    val pointRadius = 32.dp.value
     drawLine(
         color = Color.Black,
         start = Offset(0f, size.y / 2),
@@ -165,10 +160,14 @@ private fun DrawScope.drawSliderElements(
     )
 
     drawCircle(
-        color = rangeColor, center = Offset(min(start, end), size.y / 2), radius = pointRadius
+        color = rangeColor,
+        center = Offset(min(start, end), size.y / 2),
+        radius = pointRadius
     )
     drawCircle(
-        color = rangeColor, center = Offset(max(start, end), size.y / 2), radius = pointRadius
+        color = rangeColor,
+        center = Offset(max(start, end), size.y / 2),
+        radius = pointRadius
     )
 
     val minValue = (min(start, end) / size.x) * 100
@@ -176,14 +175,19 @@ private fun DrawScope.drawSliderElements(
 
     drawIntoCanvas {
         it.nativeCanvas.drawText(
-            "%.0f".format(minValue), min(start, end), size.y / 2 - 20.dp.toPx(), textPaint
+            "%.0f".format(minValue),
+            min(start, end),
+            size.y / 2 - 20.dp.toPx(),
+            textPaint
         )
         it.nativeCanvas.drawText(
-            "%.0f".format(maxValue), max(start, end), size.y / 2 - 20.dp.toPx(), textPaint
+            "%.0f".format(maxValue),
+            max(start, end),
+            size.y / 2 - 20.dp.toPx(),
+            textPaint
         )
     }
 }
-
 
 @Preview(
     uiMode = Configuration.UI_MODE_NIGHT_NO or Configuration.UI_MODE_TYPE_NORMAL
@@ -196,11 +200,12 @@ fun RangeSliderPreview() {
             modifier = Modifier
                 .padding(16.dp)
                 .fillMaxSize(),
-            rangeStart = 0.2f,  // Starting point of the range as a fraction of the total width
-            rangeEnd = 0.8f,    // Ending point of the range as a fraction of the total width
+            rangeStart = 0.2f, // Starting point of the range as a fraction of the total width
+            rangeEnd = 0.8f, // Ending point of the range as a fraction of the total width
             onRangeChange = { _, _ ->
                 // This is a dummy handler for the preview.
                 // In actual use, you would update the state with these values.
-            })
+            }
+        )
     }
 }

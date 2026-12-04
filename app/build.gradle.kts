@@ -1,5 +1,6 @@
-import java.util.Properties // Add this line
-import java.io.FileInputStream // Add this line
+import kotlin.random.Random
+import org.gradle.api.provider.ValueSource
+import org.gradle.api.provider.ValueSourceParameters
 
 plugins {
     id("com.android.application")
@@ -7,27 +8,31 @@ plugins {
     id("io.gitlab.arturbosch.detekt")
 }
 
-val keystorePropertiesFile = rootProject.file("keystore.properties")
-val keystoreProperties = Properties() // Now this should resolve
-
-if (keystorePropertiesFile.exists()) {
-    FileInputStream(keystorePropertiesFile).use { fis ->
-        keystoreProperties.load(fis)
-    }
+abstract class DebugVersionCode : ValueSource<Int, ValueSourceParameters.None> {
+    override fun obtain(): Int = Random.nextInt(10_000_000, 100_000_000)
 }
 
-// ... rest of your build.gradle.kts file
-
+val releaseCode = providers.gradleProperty(
+    "playRunNumber"
+).orElse(providers.gradleProperty("playSeriesFirstRun")).get().toInt()
+require(releaseCode in 8..2_100_000_000) { "playRunNumber must be a valid code after production version 7." }
+// Set the first run and base version together when starting a new minor or major series.
+val firstRun = providers.gradleProperty("playSeriesFirstRun").get().toInt()
+val series = providers.gradleProperty("playSeriesVersion").get()
+require(Regex("""(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)""").matches(series))
+require(releaseCode >= firstRun)
+val patch = Math.addExact(series.substringAfterLast('.').toInt(), releaseCode - firstRun)
+val releaseVersion = "${series.substringBeforeLast('.')}.$patch"
 
 android {
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "pe.devpicon.android.clapapp"
         minSdk = 21
-        targetSdk = 35
-        versionCode = 5
-        versionName = "1.0.2"
+        targetSdk = 36
+        versionCode = releaseCode
+        versionName = releaseVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -51,7 +56,14 @@ android {
         viewBinding = true
         compose = true
     }
+}
 
+androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
+    val code = providers.of(DebugVersionCode::class) {}.get()
+    variant.outputs.forEach { output ->
+        output.versionCode.set(code)
+        output.versionName.set("$releaseVersion-debug.$code")
+    }
 }
 
 dependencies {
