@@ -1,3 +1,6 @@
+import org.gradle.api.provider.ValueSource
+import org.gradle.api.provider.ValueSourceParameters
+import kotlin.random.Random
 import java.util.Properties // Add this line
 import java.io.FileInputStream // Add this line
 
@@ -16,18 +19,24 @@ if (keystorePropertiesFile.exists()) {
     }
 }
 
-// ... rest of your build.gradle.kts file
+abstract class DebugVersionCode : ValueSource<Int, ValueSourceParameters.None> {
+    override fun obtain(): Int = Random.nextInt(1, 2_100_000_001)
+}
+
+val releaseCode = providers.gradleProperty("playRunNumber").orElse("8").get().toInt()
+require(releaseCode in 8..2_100_000_000) { "playRunNumber must be a valid code after production version 7." }
+val releasePatch = 2 + (releaseCode - 7) // Production run 7 shipped version 1.0.2.
 
 
 android {
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "pe.devpicon.android.clapapp"
         minSdk = 21
-        targetSdk = 35
-        versionCode = 5
-        versionName = "1.0.2"
+        targetSdk = 36
+        versionCode = releaseCode
+        versionName = "1.0.$releasePatch"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -52,6 +61,14 @@ android {
         compose = true
     }
 
+}
+
+androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
+    val code = providers.of(DebugVersionCode::class) {}.get()
+    variant.outputs.forEach { output ->
+        output.versionCode.set(code)
+        output.versionName.set("debug-$code")
+    }
 }
 
 dependencies {
