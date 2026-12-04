@@ -219,3 +219,21 @@ fabric.properties
 *.xcuserstate
 *.xcuserdatad/
 xcuserdata/
+
+# Local AI assistant configuration and session context
+.local-ai-context/
+.agents/
+.claude/
+.codex/
+.cursor/
+.gemini/
+.warp/
+.github/copilot-instructions.md
+.github/instructions/*.instructions.md
+.cursorrules
+[Aa][Gg][Ee][Nn][Tt][Ss].md
+[Cc][Ll][Aa][Uu][Dd][Ee].md
+[Gg][Ee][Mm][Ii][Nn][Ii].md
+[Ww][Aa][Rr][Pp].md
+LEARNINGS.gemini.md
+[Ss][Ee][Ss][Ss][Ii][Oo][Nn]_[Ss][Uu][Mm][Mm][Aa][Rr][Yy]*.md
