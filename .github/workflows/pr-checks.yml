@@ -29,25 +29,12 @@ jobs:
         if: success()
         run: ./gradlew ktlintCheck :app:detekt
 
-      - name: Merge Detekt Reports
+      - name: Add detekt report to the workflow summary
         if: always()
         run: |
-          mkdir -p merged-report
-          echo "# 🔍 Detekt Report Summary" > merged-report/detekt.md
-          echo "" >> merged-report/detekt.md
-          
-          for file in $(find . -path "*/build/reports/detekt/detekt.md"); do
-            echo "## 📄 ${file}" >> merged-report/detekt.md
-            cat "$file" >> merged-report/detekt.md
-            echo -e "\n\n" >> merged-report/detekt.md
-          done
-
-      - name: Publish Detekt Report
-        if: always()
-        uses: IlyaSuponev/detekt-pr-reporter-action@v1.0.5
-        with:
-          report_path: merged-report/detekt.md
-          token: ${{ secrets.GITHUB_TOKEN }}
+          if [ -f app/build/reports/detekt/detekt.md ]; then
+            cat app/build/reports/detekt/detekt.md >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Run Unit Tests
         if: success()
