@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+head=$(git rev-parse HEAD)
+updates=false
+while read -r local_ref local_sha remote_ref remote_sha; do
+    case "$local_sha" in 0000000000000000000000000000000000000000) continue ;; esac
+    updates=true
+    if [ "$(git rev-parse "$local_sha^{commit}")" != "$head" ]; then
+        echo "Check out the commit being pushed before running pre-push checks." >&2
+        exit 1
+    fi
+    range="$local_sha"
+    case "$remote_sha" in
+        0000000000000000000000000000000000000000) ;;
+        *) range="$remote_sha..$local_sha" ;;
+    esac
+    ./.quality/check-secrets "$range"
+done
+if [ "$updates" = false ]; then exit 0; fi
+if [ -n "$(git status --porcelain)" ]; then
+    echo "Commit or stash changes so the checks run against the commit being pushed." >&2
+    exit 1
+fi
+exec ./gradlew :app:testDebugUnitTest ktlintCheck :app:detekt

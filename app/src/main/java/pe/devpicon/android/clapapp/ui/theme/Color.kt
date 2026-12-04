@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber") // Hex literals define the named theme colors.
+
 package pe.devpicon.android.clapapp.ui.theme
 
 import androidx.compose.ui.graphics.Color

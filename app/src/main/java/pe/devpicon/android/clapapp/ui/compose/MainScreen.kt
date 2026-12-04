@@ -28,11 +28,7 @@ import androidx.compose.ui.unit.sp
 import pe.devpicon.android.clapapp.R
 
 @Composable
-fun MainScreen(
-    onLaunchClick: () -> Unit,
-    versionInfo: String,
-    modifier: Modifier = Modifier
-) {
+fun MainScreen(onLaunchClick: () -> Unit, versionInfo: String, modifier: Modifier = Modifier) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.safeDrawing
@@ -60,9 +56,9 @@ fun MainScreen(
                         contentScale = ContentScale.Fit
                     )
                 }
-                
+
                 Spacer(modifier = Modifier.height(16.dp))
-                
+
                 Text(
                     text = stringResource(id = R.string.app_name),
                     style = MaterialTheme.typography.headlineMedium,

@@ -10,7 +10,7 @@ detekt {
     config.setFrom(files("$rootDir/config/detekt/detekt.yml"))
     buildUponDefaultConfig = true
     allRules = false
-    autoCorrect = true
+    autoCorrect = false
 }
 
 tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
@@ -20,4 +20,17 @@ tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
         xml.required.set(false)
         sarif.required.set(false)
     }
+}
+
+val ktlint by configurations.creating {
+    attributes.attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.SHADOWED))
+}
+dependencies {
+    ktlint("com.pinterest.ktlint:ktlint-cli:1.8.0")
+}
+tasks.register<JavaExec>("ktlintCheck") {
+    group = "verification"
+    classpath = ktlint
+    mainClass.set("com.pinterest.ktlint.Main")
+    args("*.gradle.kts", "app/*.gradle.kts", "app/src/**/*.kt")
 }

@@ -25,10 +25,9 @@ jobs:
       - name: Compile project (dry run)
         run: ./gradlew assembleDebug --dry-run
 
-      - name: Run Detekt (allow failures)
+      - name: Run ktlint and detekt
         if: success()
-        run: ./gradlew detekt
-        continue-on-error: true
+        run: ./gradlew ktlintCheck :app:detekt
 
       - name: Merge Detekt Reports
         if: always()
